@@ -1,1 +1,275 @@
+<!DOCTYPE html>  |
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zaiddev</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#050214 radial-gradient(ellipse at 50% -10%,#2b1d5e 0%,#0a0620 45%,#050214 75%);display:flex;justify-content:center;align-items:stretch;min-height:100svh;color:#fff;overflow:hidden}
+.stars,.stars2{position:fixed;inset:0;pointer-events:none;background-size:250px 250px;will-change:background-position}
+.stars{background-image:radial-gradient(1.5px 1.5px at 30px 40px,#fff,transparent),radial-gradient(1px 1px at 140px 90px,#c4b5fd,transparent),radial-gradient(1.5px 1.5px at 80px 170px,#fff,transparent),radial-gradient(1px 1px at 210px 50px,#a5b4fc,transparent);animation:drift 90s linear infinite}
+.stars2{background-image:radial-gradient(1px 1px at 60px 120px,#fff,transparent),radial-gradient(2px 2px at 190px 30px,#f9a8d4,transparent),radial-gradient(1px 1px at 120px 220px,#7dd3fc,transparent);background-size:190px 190px;animation:drift 60s linear infinite reverse}
+@keyframes drift{to{background-position:-250px -250px}}
+.nebula{position:fixed;width:300px;height:300px;border-radius:50%;filter:blur(55px);opacity:.4;pointer-events:none;background:radial-gradient(circle,#7c3aed,transparent 65%);top:-120px;right:-90px;animation:pulse 9s ease-in-out infinite;will-change:transform}
+.nebula2{background:radial-gradient(circle,#db2777,transparent 65%);top:auto;bottom:-130px;left:-100px;right:auto;animation-delay:3s}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.orbit{position:fixed;left:50%;top:50%;border:1px dashed rgba(196,181,253,.22);border-radius:50%;pointer-events:none;will-change:transform}
+.orbit1{width:min(560px,135vw);height:min(560px,135vw);animation:putar 34s linear infinite}
+.orbit2{width:min(760px,185vw);height:min(760px,185vw);animation:putar 52s linear infinite reverse}
+@keyframes putar{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+.planet{position:absolute;border-radius:50%}
+.planet1{width:42px;height:42px;top:-21px;left:50%;margin-left:-21px;background:radial-gradient(circle at 32% 30%,#fde68a,#f59e0b 45%,#92400e 78%,#451a03);box-shadow:0 0 24px rgba(245,158,11,.55)}
+.planet1:after{content:"";position:absolute;left:50%;top:50%;width:72px;height:19px;border:4px solid rgba(253,224,171,.7);border-top-color:transparent;border-radius:50%;transform:translate(-50%,-50%) rotate(-16deg)}
+.planet2{width:27px;height:27px;top:-14px;left:50%;margin-left:-14px;background:radial-gradient(circle at 32% 30%,#bae6fd,#38bdf8 45%,#1d4ed8 78%,#172554);box-shadow:0 0 20px rgba(56,189,248,.6)}
+.bulan-orbit{position:absolute;inset:-18px;border:1px dotted rgba(255,255,255,.32);border-radius:50%;animation:putarBulan 4.5s linear infinite}
+@keyframes putarBulan{to{transform:rotate(360deg)}}
+.bulan{position:absolute;width:9px;height:9px;top:-5px;left:50%;margin-left:-5px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#fff,#cbd5e1 55%,#64748b)}
+.shoot{position:fixed;width:110px;height:2px;background:linear-gradient(90deg,#fff,transparent);opacity:0;pointer-events:none;animation:shoot 9s linear infinite}
+.shoot1{top:12%;left:82%}.shoot2{top:30%;left:92%;animation-delay:4s}
+@keyframes shoot{0%,84%{opacity:0;transform:translate(0,0) rotate(155deg)}88%{opacity:1}97%,100%{opacity:0;transform:translate(-380px,170px) rotate(155deg)}}
+.app{position:relative;z-index:2;width:100%;max-width:400px;height:100svh;height:100dvh;min-height:0;background:rgba(36,29,69,.96);border:1px solid rgba(196,181,253,.25);overflow:hidden;display:flex;flex-direction:column;margin:auto}
+.app:before,.app:after{content:"";position:absolute;width:210px;height:210px;border-radius:50%;filter:blur(52px);pointer-events:none;opacity:.42;will-change:transform}
+.app:before{background:#7c3aed;top:-100px;left:-85px;animation:aurora 10s ease-in-out infinite alternate}
+.app:after{background:#db2777;bottom:-115px;right:-90px;animation:aurora 12s ease-in-out infinite alternate-reverse}
+@keyframes aurora{to{transform:translate(55px,35px) scale(1.18)}}
+@media(min-width:480px){body{align-items:center}.app{height:min(780px,94dvh);border-radius:32px;box-shadow:0 20px 50px rgba(0,0,0,.65),0 0 45px rgba(124,58,237,.35)}}
+.screen{display:none;flex-direction:column;flex:1;min-height:0;padding:16px 16px calc(84px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;position:relative;z-index:1;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.screen.active{display:flex;animation:fade .3s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.panel{margin:auto 0;background:linear-gradient(180deg,rgba(50,42,94,.97),rgba(42,35,82,.97));border:1px solid rgba(196,181,253,.22);border-radius:28px;padding:18px 16px 22px;animation:naik .45s ease;box-shadow:0 18px 40px rgba(0,0,0,.35);flex:none}
+@keyframes naik{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.banner{position:relative;height:clamp(118px,22svh,150px);border-radius:20px;overflow:hidden;background:#05030f;margin-bottom:16px}
+.banner img{width:100%;height:100%;object-fit:cover;animation:robek 4.5s ease-in-out infinite}
+@keyframes robek{
+0%{clip-path:polygon(0 49%,18% 47%,38% 50%,58% 47%,78% 50%,100% 48%,100% 52%,78% 54%,58% 51%,38% 54%,18% 51%,0 53%);filter:brightness(2.2) saturate(.4);transform:scale(1.1)}
+18%{clip-path:polygon(0 34%,16% 28%,36% 36%,56% 27%,76% 35%,100% 30%,100% 70%,76% 64%,56% 73%,36% 65%,16% 72%,0 66%);filter:brightness(1.45);transform:scale(1.06)}
+32%,78%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);filter:brightness(1);transform:scale(1.02)}
+92%,100%{clip-path:polygon(0 49%,18% 47%,38% 50%,58% 47%,78% 50%,100% 48%,100% 52%,78% 54%,58% 51%,38% 54%,18% 51%,0 53%);filter:brightness(2.2) saturate(.4);transform:scale(1.1)}
+}
+.banner:after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:linear-gradient(90deg,transparent,#fff,#c4b5fd,#fff,transparent);box-shadow:0 0 16px 3px rgba(255,255,255,.8);animation:garis 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes garis{0%,8%{opacity:1;transform:scaleX(.2)}20%,82%{opacity:0;transform:scaleX(1)}94%,100%{opacity:1;transform:scaleX(.2)}}
+h1{text-align:center;font-size:27px;font-weight:800;margin-bottom:18px;background:linear-gradient(90deg,#fff,#c4b5fd,#f9a8d4,#7dd3fc,#fff);background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:judulJalan 4s linear infinite}
+@keyframes judulJalan{to{background-position:220% center}}
+input{width:100%;padding:14px 18px;margin-bottom:12px;border-radius:99px;border:1px solid #4c4185;background:#1d173d;color:#fff;outline:none;font-size:16px;transition:border-color .2s,box-shadow .2s}
+input::placeholder{color:#9d92c9}
+input:focus{border-color:#b79cff;box-shadow:0 0 0 4px rgba(167,139,250,.18)}
+button{position:relative;overflow:hidden;width:100%;padding:14px;border:0;border-radius:99px;background:linear-gradient(180deg,#d3baff,#b892ff);color:#241335;font-weight:800;cursor:pointer;font-size:16px}
+button:after{content:"";position:absolute;top:0;bottom:0;width:45%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:kilau 3.4s ease-in-out infinite}
+@keyframes kilau{0%,55%{left:-60%}85%,100%{left:120%}}
+button:active{transform:scale(.98)}
+#loginBtn,#registerBtn{animation:denyut 2.2s ease-in-out infinite}
+@keyframes denyut{50%{box-shadow:0 0 0 6px rgba(167,139,250,.16),0 0 22px rgba(167,139,250,.5)}}
+.link{text-align:center;margin-top:14px;font-size:14px;color:#cbb8e6}.link a{color:#fff;font-weight:800}
+.social{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:18px}
+.social span{background:#1d173d;border:1px solid #4c4185;padding:7px 16px;border-radius:99px;font-size:13px;color:#e6dcff;animation:avatarFloat 3.6s ease-in-out infinite}
+.social span:last-child{animation-delay:1.2s}
+.head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex:none}
+.avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#4c4185;border:2px solid #8b7bd8;flex:none;animation:avatarFloat 3.4s ease-in-out infinite}
+@keyframes avatarFloat{50%{transform:translateY(-3px)}}
+.chat-item{display:flex;gap:12px;align-items:center;background:rgba(29,23,61,.94);border:1px solid rgba(196,181,253,.14);padding:14px;border-radius:18px;margin-bottom:10px;cursor:pointer;animation:pop .32s ease both;transition:transform .18s,border-color .18s}
+.chat-item:hover{border-color:rgba(196,181,253,.55);transform:translateY(-2px)}
+.chat-item:active{transform:scale(.97)}
+@keyframes pop{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+.small{font-size:13px;color:#b7a8dd}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;animation:denyutDot 1.6s infinite}
+@keyframes denyutDot{50%{box-shadow:0 0 0 5px rgba(34,197,94,.25)}}
+#messages{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px 2px;scroll-behavior:smooth;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#messages::-webkit-scrollbar{display:none}
+.msg{max-width:76%;padding:11px 15px;border-radius:20px 20px 20px 6px;background:#1d173d;align-self:flex-start;word-break:break-word;animation:msgMasuk .3s cubic-bezier(.2,1.5,.4,1);box-shadow:0 6px 16px rgba(0,0,0,.22);flex:none}
+@keyframes msgMasuk{from{opacity:0;transform:translateY(12px) scale(.88)}to{opacity:1;transform:none}}
+.msg.me{background:linear-gradient(180deg,#d3baff,#b892ff);color:#241335;border-radius:20px 20px 6px 20px;align-self:flex-end}
+.send{display:flex;gap:8px;flex:none;padding-top:8px}
+.send input{margin:0;min-width:0}
+.send button{width:76px;flex:none}
+.back{width:auto;background:none;color:#fff;font-size:22px;padding:0 4px}
+.back:after{display:none}
+.modal{display:none;position:absolute;inset:0;background:rgba(0,0,0,.7);align-items:center;justify-content:center;padding:20px 20px calc(84px + env(safe-area-inset-bottom));z-index:5}
+.modal.active{display:flex}
+.box{background:#2e2657;padding:22px;border-radius:24px;width:100%;max-height:100%;overflow-y:auto;animation:pop .28s ease;scrollbar-width:none}
+.box::-webkit-scrollbar{display:none}
+.box button{margin-top:8px}
+#akunBtn,#soundBtn{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));z-index:99;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid #a78bfa;background:#1e1230;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:transform .18s}
+#akunBtn{right:16px}#soundBtn{left:16px}
+#akunBtn:active,#soundBtn:active{transform:scale(.92)}
+#akunBtn:after,#soundBtn:after{display:none}
+#akunBtn svg,#soundBtn svg{width:23px;height:23px;fill:#e6dcff;flex:none}
+#akunBtn img{width:100%;height:100%;object-fit:cover;display:none}
+#soundBtn.mati svg{opacity:.35}
+#soundBtn .garisMati{display:none}
+#soundBtn.mati .garisMati{display:block}
+#akunMenu{position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));right:16px;z-index:99;width:min(210px,calc(100vw - 32px));background:#241d45;border:1px solid rgba(196,181,253,.3);border-radius:18px;padding:14px;display:none;box-shadow:0 18px 40px rgba(0,0,0,.55);color:#fff;animation:pop .22s ease}
+#akunMenu b{display:block}
+#akunMenu small{color:#b7a8dd}
+#akunMenu a,#akunMenu button{display:block;width:100%;text-align:left;margin-top:10px;padding:11px 13px;border-radius:12px;border:0;background:#1d173d;color:#fff;text-decoration:none;font-weight:700;cursor:pointer;font-size:15px}
+#akunMenu button:after{display:none}
+#akunKeluar{background:#ff8fa3!important;color:#241335!important}
+.spark{position:fixed;z-index:98;pointer-events:none;width:6px;height:6px;border-radius:50%;box-shadow:0 0 10px currentColor;animation:sparkNaik .85s ease-out forwards;will-change:transform,opacity}
+@keyframes sparkNaik{to{transform:translate(var(--dx),-68px) scale(.3);opacity:0}}
+.riak{position:fixed;z-index:97;pointer-events:none;width:14px;height:14px;margin:-7px;border:2px solid rgba(196,181,253,.75);border-radius:50%;animation:riakBesar .6s ease-out forwards;will-change:transform,opacity}
+@keyframes riakBesar{to{transform:scale(4.2);opacity:0}}
+.confetti{position:fixed;top:-14px;z-index:98;pointer-events:none;width:8px;height:13px;border-radius:3px;animation:jatuh var(--dur) ease-in forwards;will-change:transform,opacity}
+@keyframes jatuh{to{transform:translateY(105svh) rotate(720deg);opacity:.7}}
+@media(max-height:620px){.banner{height:104px}.social{display:none}h1{margin-bottom:12px}}
+</style>
+</head>
+<body>
+<div class="stars"></div><div class="stars2"></div>
+<div class="nebula"></div><div class="nebula nebula2"></div>
+<div class="orbit orbit1"><div class="planet planet1"><div class="bulan-orbit"><div class="bulan"></div></div></div></div>
+<div class="orbit orbit2"><div class="planet planet2"></div></div>
+<div class="shoot shoot1"></div><div class="shoot shoot2"></div>
 
+<div class="app">
+<div class="screen active" id="loginScreen">
+  <div class="panel">
+    <div class="banner"><img src="https://media1.tenor.com/m/mi-ZeDd2YA0AAAAd/sharingan-rinnegan.gif" alt=""></div>
+    <h1>Zaiddev</h1>
+    <input id="loginUser" placeholder="Username" autocomplete="username">
+    <input id="loginPass" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="loginBtn">Login</button>
+    <p class="link">Belum punya akun? <a href="#" id="toRegister">Daftar</a></p>
+    <div class="social"><span>Instagram @mughni_511</span><span>Zaiddev</span></div>
+  </div>
+</div>
+
+<div class="screen" id="registerScreen">
+  <div class="panel">
+    <div class="banner"><img src="https://media1.tenor.com/m/mi-ZeDd2YA0AAAAd/sharingan-rinnegan.gif" alt=""></div>
+    <h1>Daftar</h1>
+    <input id="regName" placeholder="Nama">
+    <input id="regUser" placeholder="Username (tanpa spasi)" autocomplete="username">
+    <input id="regPass" type="password" placeholder="Password min. 6 huruf" autocomplete="new-password">
+    <button id="registerBtn">Daftar</button>
+    <p class="link">Sudah punya akun? <a href="#" id="toLogin">Login</a></p>
+  </div>
+</div>
+
+<div class="screen" id="homeScreen">
+  <div class="head">
+    <img class="avatar" id="myAvatar">
+    <div style="flex:1;min-width:0"><b id="myName"></b><div class="small" id="myUser"></div></div>
+    <button class="back" id="menuDots">⋮</button>
+  </div>
+  <h2 style="margin-bottom:14px">Chat</h2>
+  <div id="chatList"></div>
+</div>
+
+<div class="screen" id="chatScreen">
+  <div class="head">
+    <button class="back" id="backBtn">←</button>
+    <div><b id="chatName"></b><div class="small"><span class="dot"></span>online</div></div>
+  </div>
+  <div id="messages"></div>
+  <div class="send"><input id="msgInput" placeholder="Ketik pesan..."><button id="sendBtn">Kirim</button></div>
+</div>
+
+<div class="modal" id="profileModal">
+  <div class="box">
+    <h2 style="margin-bottom:14px">Profil</h2>
+    <input id="profileNameInput" placeholder="Nama baru">
+    <input id="profilePhotoInput" type="file" accept="image/*">
+    <button id="saveProfileBtn">Simpan</button>
+    <button id="logoutBtn" style="background:#ff8fa3">Keluar</button>
+    <button id="closeProfileBtn" style="background:#1d173d;color:#fff">Tutup</button>
+  </div>
+</div>
+</div>
+
+<button id="soundBtn" title="Suara" aria-label="Suara">
+  <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Zm13.5 3a3.5 3.5 0 0 0-2-3.15v6.3a3.5 3.5 0 0 0 2-3.15Zm-2-7.6v2.1a5.5 5.5 0 0 1 0 11v2.1a7.5 7.5 0 0 0 0-15.2Z"/><path class="garisMati" d="M3 3l18 18-1.4 1.4L1.6 4.4Z" fill="#fda4af"/></svg>
+</button>
+<button id="akunBtn" title="Akun">
+  <svg id="akunIkon" viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5Z"/></svg>
+  <img id="akunFoto" alt="">
+</button>
+<div id="akunMenu">
+  <b id="akunNama">Belum login</b>
+  <small id="akunUser">Login dulu ya</small>
+  <a href="index.html">Ke Website</a>
+  <button id="akunProfil" style="display:none">Profil</button>
+  <button id="akunKeluar" style="display:none">Keluar</button>
+</div>
+
+<script>
+(function(){
+let ctx=null,suara=true;
+const btn=document.getElementById('soundBtn');
+function ac(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();return ctx}
+function nada(freq,dur,type,vol,delay){
+  if(!suara)return;
+  try{
+    let a=ac(),o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(delay||0);
+    o.type=type||'sine';o.frequency.setValueAtTime(freq,t);
+    g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const bunyi={
+  klik:()=>nada(660,.08,'sine',.07),
+  kirim:()=>{nada(523,.1,'sine',.1);nada(784,.14,'sine',.1,.07)},
+  masuk:()=>{nada(880,.12,'sine',.11);nada(1174,.18,'sine',.09,.09)},
+  sukses:()=>{[523,659,784,1046].forEach((f,i)=>nada(f,.18,'triangle',.12,i*.09))},
+  pop:()=>nada(440,.07,'triangle',.08)
+};
+btn.onclick=e=>{e.stopPropagation();suara=!suara;btn.classList.toggle('mati',!suara);if(suara)bunyi.pop()};
+function spark(x,y,jumlah){
+  const warna=['#c4b5fd','#f9a8d4','#7dd3fc','#fde68a','#ffffff'];
+  for(let i=0;i<(jumlah||6);i++){
+    let s=document.createElement('div');s.className='spark';
+    let w=warna[Math.floor(Math.random()*warna.length)];
+    s.style.background=w;s.style.color=w;
+    s.style.left=x+'px';s.style.top=y+'px';
+    s.style.setProperty('--dx',(Math.random()*90-45)+'px');
+    document.body.appendChild(s);setTimeout(()=>s.remove(),900);
+  }
+}
+function riak(x,y){
+  let r=document.createElement('div');r.className='riak';
+  r.style.left=x+'px';r.style.top=y+'px';
+  document.body.appendChild(r);setTimeout(()=>r.remove(),650);
+}
+function confetti(){
+  const warna=['#a78bfa','#f472b6','#38bdf8','#facc15','#4ade80'];
+  for(let i=0;i<36;i++){
+    let c=document.createElement('div');c.className='confetti';
+    c.style.left=Math.random()*100+'vw';
+    c.style.background=warna[i%warna.length];
+    c.style.setProperty('--dur',(1.6+Math.random()*1.5)+'s');
+    c.style.animationDelay=(Math.random()*.45)+'s';
+    document.body.appendChild(c);setTimeout(()=>c.remove(),3700);
+  }
+}
+document.addEventListener('pointerdown',e=>{
+  ac();spark(e.clientX,e.clientY);riak(e.clientX,e.clientY);
+  if(e.target.closest('button,a,.chat-item'))bunyi.klik();
+},{passive:true});
+const sendBtn=document.getElementById('sendBtn'),msgInput=document.getElementById('msgInput');
+sendBtn.addEventListener('click',()=>{if(msgInput.value.trim())bunyi.kirim()});
+msgInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&msgInput.value.trim())bunyi.kirim()});
+let jumlahPesan=0,pertama=true;
+const messages=document.getElementById('messages');
+new MutationObserver(()=>{
+  let n=messages.children.length;
+  if(!pertama&&n>jumlahPesan){
+    let terakhir=messages.lastElementChild;
+    if(terakhir&&!terakhir.classList.contains('me'))bunyi.masuk();
+  }
+  jumlahPesan=n;pertama=false;
+}).observe(messages,{childList:true});
+let sudahConfetti=false;
+const home=document.getElementById('homeScreen');
+new MutationObserver(()=>{
+  if(home.classList.contains('active')&&!sudahConfetti){sudahConfetti=true;bunyi.sukses();confetti()}
+  if(!home.classList.contains('active'))sudahConfetti=false;
+}).observe(home,{attributes:true,attributeFilter:['class']});
+setInterval(()=>{if(!document.hidden)spark(Math.random()*innerWidth,innerHeight-70,3)},4500);
+})();
+</script>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,c
