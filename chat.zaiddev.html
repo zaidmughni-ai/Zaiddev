@@ -267,9 +267,188 @@ new MutationObserver(()=>{
   if(!home.classList.contains('active'))sudahConfetti=false;
 }).observe(home,{attributes:true,attributeFilter:['class']});
 setInterval(()=>{if(!document.hidden)spark(Math.random()*innerWidth,innerHeight-70,3)},4500);
+</script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const baca=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const simpan=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('Penyimpanan diblokir, buka web aslinya ya')}};
+let users=baca('zd_users',{}),sesi=localStorage.getItem('zd_sesi')||'',chatAktif='';
+let pesan=baca('zd_pesan',{});
+const kontak=[
+ {user:'lastri',nama:'Bu Lastri'},
+ {user:'rian',nama:'Rian'},
+ {user:'sinta',nama:'Mbak Sinta'},
+ {user:'fajar',nama:'Kak Fajar'}
+];
+async function hash(teks){
+  const data=new TextEncoder().encode('zd:'+teks);
+  const buf=await crypto.subtle.digest('SHA-256',data);
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function tampil(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+function fotoAwal(nama){
+  const huruf=(nama||'?').trim().charAt(0).toUpperCase()||'?';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">'
+    +'<rect width="100" height="100" fill="#4c4185"/>'
+    +'<text x="50" y="64" font-size="44" text-anchor="middle" fill="#fff" '
+    +'font-family="sans-serif" font-weight="bold">'+huruf+'</text></svg>';
+  return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg);
+}
+function akunSaya(){return sesi?users[sesi]:null}
+function segarkanAkun(){
+  const a=akunSaya();
+  $('akunNama').textContent=a?a.nama:'Belum login';
+  $('akunUser').textContent=a?'@'+sesi:'Login dulu ya';
+  $('akunProfil').style.display=a?'block':'none';
+  $('akunKeluar').style.display=a?'block':'none';
+  if(a){
+    $('myName').textContent=a.nama;
+    $('myUser').textContent='@'+sesi;
+    $('myAvatar').src=a.foto||fotoAwal(a.nama);
+    $('akunFoto').src=a.foto||fotoAwal(a.nama);
+    $('akunFoto').style.display='block';
+    $('akunIkon').style.display='none';
+  }else{
+    $('akunFoto').style.display='none';
+    $('akunIkon').style.display='block';
+  }
+}
+function masukHome(){
+  segarkanAkun();
+  const list=$('chatList');list.innerHTML='';
+  kontak.forEach((k,i)=>{
+    const item=document.createElement('div');
+    item.className='chat-item';
+    item.style.animationDelay=(i*0.06)+'s';
+    const img=document.createElement('img');
+    img.className='avatar';img.src=fotoAwal(k.nama);
+    const tengah=document.createElement('div');
+    tengah.style.flex='1';tengah.style.minWidth='0';
+    const nama=document.createElement('b');nama.textContent=k.nama;
+    const kecil=document.createElement('div');kecil.className='small';
+    const riwayat=pesan[sesi+'|'+k.user]||[];
+    kecil.textContent=riwayat.length?riwayat[riwayat.length-1].teks:'Ketuk untuk chat';
+    tengah.append(nama,kecil);
+    item.append(img,tengah);
+    item.onclick=()=>bukaChat(k);
+    list.appendChild(item);
+  });
+  tampil('homeScreen');
+}
+function bukaChat(k){
+  chatAktif=k.user;
+  $('chatName').textContent=k.nama;
+  gambarPesan();
+  tampil('chatScreen');
+}
+function gambarPesan(){
+  const box=$('messages');box.innerHTML='';
+  const riwayat=pesan[sesi+'|'+chatAktif]||[];
+  riwayat.forEach(p=>{
+    const d=document.createElement('div');
+    d.className='msg'+(p.dari===sesi?' me':'');
+    d.textContent=p.teks;
+    box.appendChild(d);
+  });
+  box.scrollTop=box.scrollHeight;
+}
+function kirimPesan(){
+  const teks=$('msgInput').value.trim();
+  if(!teks||!chatAktif||!sesi)return;
+  const kunci=sesi+'|'+chatAktif;
+  if(!pesan[kunci])pesan[kunci]=[];
+  pesan[kunci].push({dari:sesi,teks:teks,waktu:Date.now()});
+  simpan('zd_pesan',pesan);
+  $('msgInput').value='';
+  gambarPesan();
+  const k=kontak.find(x=>x.user===chatAktif);
+  setTimeout(()=>{
+    const balas={
+      lastri:'Iya nak, semangat ya.',
+      rian:'Wkwk siap, gas terus.',
+      sinta:'Oke, nanti aku kabari ya.',
+      fajar:'Catat ya, itu penting buat usaha.'
+    };
+    pesan[kunci].push({dari:chatAktif,teks:balas[chatAktif]||'Siap.',waktu:Date.now()});
+    simpan('zd_pesan',pesan);
+    if(chatAktif===k.user)gambarPesan();
+  },900);
+}$('toRegister').onclick=e=>{e.preventDefault();tampil('registerScreen')};
+$('toLogin').onclick=e=>{e.preventDefault();tampil('loginScreen')};
+$('backBtn').onclick=()=>{chatAktif='';gambarHome();tampil('homeScreen')};
+$('sendBtn').onclick=kirimPesan;
+$('msgInput').addEventListener('keydown',e=>{if(e.key==='Enter')kirimPesan()});
+$('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
+$('regPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('registerBtn').click()});
+
+$('registerBtn').onclick=async()=>{
+  const nama=$('regName').value.trim();
+  const user=$('regUser').value.trim().toLowerCase();
+  const pass=$('regPass').value;
+  if(!nama)return alert('Nama diisi dulu');
+  if(!/^[a-z0-9_.]{3,20}$/.test(user))return alert('Username 3-20 huruf, tanpa spasi');
+  if(pass.length<6)return alert('Password minimal 6 huruf');
+  if(users[user])return alert('Username sudah dipakai');
+  users[user]={nama:nama,pass:await hash(pass),foto:''};
+  simpan('zd_users',users);
+  sesi=user;localStorage.setItem('zd_sesi',sesi);
+  gambarHome();tampil('homeScreen');
+};
+$('loginBtn').onclick=async()=>{
+  const user=$('loginUser').value.trim().toLowerCase();
+  const pass=$('loginPass').value;
+  if(!users[user])return alert('Akun belum ada, daftar dulu');
+  if(users[user].pass!==await hash(pass))return alert('Password salah');
+  sesi=user;localStorage.setItem('zd_sesi',sesi);
+  gambarHome();tampil('homeScreen');
+};
+function keluar(){
+  sesi='';chatAktif='';localStorage.removeItem('zd_sesi');
+  $('akunMenu').style.display='none';
+  $('profileModal').classList.remove('active');
+  perbaruiAkun();tampil('loginScreen');
+}
+$('logoutBtn').onclick=keluar;
+$('akunKeluar').onclick=keluar;
+$('menuDots').onclick=()=>$('profileModal').classList.add('active');
+$('akunProfil').onclick=()=>{
+  $('akunMenu').style.display='none';
+  $('profileModal').classList.add('active');
+};
+$('closeProfileBtn').onclick=()=>$('profileModal').classList.remove('active');
+$('saveProfileBtn').onclick=()=>{
+  if(!sesi||!users[sesi])return;
+  const nama=$('profileNameInput').value.trim();
+  if(nama)users[sesi].nama=nama;
+  const file=$('profilePhotoInput').files[0];
+  const selesai=()=>{
+    simpan('zd_users',users);gambarHome();
+    $('profileModal').classList.remove('active');
+    alert('Profil tersimpan');
+  };
+  if(!file)return selesai();
+  if(file.size>1500000)return alert('Foto maksimal 1,5 MB');
+  const reader=new FileReader();
+  reader.onload=()=>{users[sesi].foto=reader.result;selesai()};
+  reader.onerror=()=>alert('Foto gagal dibaca');
+  reader.readAsDataURL(file);
+};
+$('akunBtn').onclick=e=>{
+  e.stopPropagation();
+  const m=$('akunMenu');
+  m.style.display=m.style.display==='block'?'none':'block';
+};
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#akunMenu'))$('akunMenu').style.display='none';
+});
+if(sesi&&users[sesi]){gambarHome();tampil('homeScreen')}
+else{perbaruiAkun();tampil('loginScreen')}
 })();
 </script>
-
-<script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,c
+</body>
+</html>
