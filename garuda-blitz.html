@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Garuda Blitz - Sky Combat</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030812;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:#fff}
+#layar{position:fixed;inset:0;touch-action:none}
+canvas#gl{display:block;width:100%;height:100%}
+
+/* Loading */
+#loading{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 35%,#0e2948,#030812 72%);display:flex;flex-direction:column;align-items:center;transition:opacity .5s ease}
+#loading .studio{margin-top:34px;font-size:13px;font-weight:900;letter-spacing:6px;color:#cde4fb}
+#loading .studio span{color:#38bdf8}
+#loading .tengah{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#loading svg{width:80px;height:80px;fill:#e0f2fe;filter:drop-shadow(0 0 18px rgba(56,189,248,.65));animation:terbang 2s ease-in-out infinite}
+@keyframes terbang{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-12px) rotate(3deg)}}
+#loading h1{margin:0;font-size:32px;letter-spacing:7px;background:linear-gradient(180deg,#fff,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+#barWrap{width:min(300px,74vw);height:5px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+#bar{height:100%;width:0%;background:linear-gradient(90deg,#0ea5e9,#38bdf8,#facc15);transition:width .18s ease}
+#loadingPersen{font-size:11px;color:#93c5fd;font-weight:800;letter-spacing:2px}
+
+/* Fullscreen Side-Rail Menu */
+#menu{position:fixed;inset:0;z-index:10;display:flex;justify-content:space-between;pointer-events:none;background:linear-gradient(90deg,rgba(3,9,18,.84) 0%,rgba(3,9,18,.46) 38%,rgba(3,9,18,.06) 72%,transparent 100%)}
+.menuRail{width:min(380px,82vw);height:100%;padding:34px 28px 28px 34px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:auto}
+.brandTag{font-size:11px;font-weight:900;letter-spacing:5px;color:#93c5fd;text-transform:uppercase}
+.brandTag span{color:#38bdf8}
+.menuTitleBlock{margin-top:14px}
+.menuTitleBlock h1{margin:0;font-size:48px;line-height:.95;font-weight:1000;letter-spacing:3px;text-transform:uppercase;background:linear-gradient(180deg,#fff,#bae6fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.menuTitleBlock h1 .gold{background:linear-gradient(180deg,#fef08a,#f59e0b);-webkit-background-clip:text;background-clip:text}
+.menuSub{margin:10px 0 0;font-size:12.5px;color:#cbd5e1;letter-spacing:.3px}
+.menuSub b{color:#38bdf8}
+
+.navList{display:flex;flex-direction:column;gap:12px;margin:24px 0}
+.navBtn{position:relative;border:0;border-left:3px solid #38bdf8;background:rgba(12,26,46,.52);color:#e2e8f0;padding:14px 22px;text-align:left;font-size:15px;font-weight:800;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transform:skewX(-10deg);backdrop-filter:blur(6px);transition:all .16s ease}
+.navBtn span{display:inline-block;transform:skewX(10deg)}
+.navBtn:hover,.navBtn.active{background:rgba(14,165,233,.28);color:#fff;padding-left:30px;border-left-color:#facc15}
+.navBtn.primary{background:linear-gradient(90deg,#0284c7,#2563eb);border-left:4px solid #facc15;color:#fff;font-size:19px;padding:16px 26px;box-shadow:0 12px 32px rgba(2,132,199,.42)}
+.navBtn.primary:hover{background:linear-gradient(90deg,#0ea5e9,#1d4ed8);padding-left:34px}
+
+.menuBottomInfo{font-size:11px;color:#94a3b8;letter-spacing:.5px}
+.pilotInline{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pilotInline input{background:rgba(4,12,24,.65);border:1px solid rgba(56,189,248,.35);color:#fff;font-weight:800;font-size:13px;padding:6px 10px;border-radius:6px;width:150px;outline:none}
+.pilotInline input:focus{border-color:#38bdf8}
+
+/* Right Side Integrated Hangar/Settings Drawer */
+#sideDrawer{width:min(320px,84vw);height:100%;padding:32px 24px;background:linear-gradient(270deg,rgba(3,9,18,.88),rgba(6,16,30,.72));border-left:1px solid rgba(56,189,248,.22);backdrop-filter:blur(12px);pointer-events:auto;display:flex;flex-direction:column;gap:18px;transform:translateX(0);transition:transform .25s ease,opacity .25s ease}
+#sideDrawer.hiddenDrawer{transform:translateX(100%);opacity:0;pointer-events:none}
+.drawerHead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:10px}
+.drawerHead h2{margin:0;font-size:16px;letter-spacing:2.5px;text-transform:uppercase;color:#38bdf8}
+.closeDrawer{background:none;border:0;color:#94a3b8;font-size:22px;cursor:pointer;line-height:1}
+.closeDrawer:hover{color:#fff}
+.drawerRow{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.drawerRow input[type=checkbox]{accent-color:#0ea5e9;width:18px;height:18px}
+.drawerRow input[type=range]{width:110px;accent-color:#0ea5e9}
+.drawerRow select{background:#0d2138;color:#fff;border:1px solid rgba(56,189,248,.35);border-radius:6px;padding:5px 8px;font-weight:700}
+.warnaGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.warnaItem{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);cursor:pointer;border-radius:8px;font-size:13px;font-weight:800;transition:.16s}
+.warnaItem.pilih{border-color:#38bdf8;background:rgba(14,165,233,.2)}
+.warnaDot{width:24px;height:24px;border-radius:50%;flex-shrink:0}
+
+/* Clean Minimal HUD */
+#hud{position:absolute;top:14px;left:14px;right:14px;display:flex;align-items:center;gap:10px;pointer-events:none;z-index:5}
+.hudBox{background:rgba(6,16,30,.56);border:1px solid rgba(125,211,252,.22);border-radius:10px;padding:6px 14px;backdrop-filter:blur(8px)}
+.hudLabel{font-size:9px;font-weight:800;letter-spacing:1.6px;color:#7dd3fc;text-transform:uppercase}
+.hudVal{font-size:18px;font-weight:900;line-height:1.1}
+.hpWrap{margin-left:auto;min-width:136px}
+.hpBarBg{width:128px;height:7px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:4px}
+#hpBar{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#86efac);transition:width .18s ease,background .2s}
+#mapWrap{position:absolute;left:14px;top:70px;z-index:4;pointer-events:none}
+#map{width:104px;height:134px;border-radius:12px;border:1px solid rgba(125,211,252,.35)}
+#speedo{position:absolute;left:14px;bottom:16px;width:96px;height:96px;border-radius:50%;background:rgba(6,16,30,.56);border:2.5px solid rgba(56,189,248,.75);border-right-color:#fb7185;display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(8px);pointer-events:none;z-index:4}
+#speedo b{font-size:24px;line-height:1;font-variant-numeric:tabular-nums}
+#speedo span{font-size:9px;font-weight:800;letter-spacing:1.2px;color:#bae6fd;margin-top:2px}
+#altTxt{font-size:10px;color:#fde047;font-weight:800;margin-top:2px}
+
+#crosshair{position:absolute;left:50%;top:46%;width:30px;height:30px;transform:translate(-50%,-50%);pointer-events:none;z-index:3;opacity:.45}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#7dd3fc;border-radius:2px}
+#crosshair:before{left:50%;top:0;width:1.5px;height:100%;transform:translateX(-50%)}
+#crosshair:after{top:50%;left:0;width:100%;height:1.5px;transform:translateY(-50%)}
+
+#lock{position:absolute;width:62px;height:62px;border:1.5px solid #fb7185;border-radius:8px;transform:translate(-50%,-50%) rotate(45deg);pointer-events:none;display:none;z-index:4;box-shadow:0 0 12px rgba(251,113,133,.5)}
+#lockLabel{position:absolute;top:-22px;left:50%;transform:translateX(-50%) rotate(-45deg);font-size:10px;font-weight:800;color:#f8fafc;background:rgba(15,23,42,.82);border:1px solid rgba(251,113,133,.55);padding:1px 6px;border-radius:4px;white-space:nowrap}
+
+/* Peripheral Radial Motion Blur Overlay */
+#motionBlurOverlay{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.12;transition:opacity .12s ease;background:radial-gradient(ellipse at center,transparent 48%,rgba(148,163,184,.08) 72%,rgba(15,23,42,.38) 92%,rgba(2,6,23,.62) 100%);backdrop-filter:blur(0px)}
+#motionBlurOverlay.highSpeed{backdrop-filter:blur(2.2px)}
+#damageFlash{position:absolute;inset:0;pointer-events:none;z-index:6;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(239,68,68,.7) 100%);transition:opacity .12s ease}
+
+/* Calm, Formal Status Telemetry Banner */
+#pesan{position:absolute;left:50%;top:18px;transform:translateX(-50%);color:#e2e8f0;font-weight:700;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;background:rgba(6,16,30,.68);padding:6px 16px;border-radius:8px;border:1px solid rgba(125,211,252,.24);white-space:nowrap;pointer-events:none;z-index:5;opacity:0;transition:opacity .22s ease;backdrop-filter:blur(8px)}
+#pesan.show{opacity:1}
+
+#sentuh{position:absolute;right:18px;bottom:20px;display:flex;gap:14px;align-items:flex-end;z-index:5}
+.tombol{border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:radial-gradient(circle at 35% 30%,rgba(30,58,95,.78),rgba(6,16,30,.85));border:1.5px solid rgba(255,255,255,.32);backdrop-filter:blur(8px);touch-action:none;user-select:none;color:#fff;cursor:pointer;transition:transform .08s ease}
+.tombol:active,.tombol.aktif{transform:scale(.91)}
+.tombol small{font-size:8.5px;font-weight:900;letter-spacing:1.4px;color:#dbeafe}
+#tembak{width:88px;height:88px;border-color:rgba(251,113,133,.9)}
+#tembak svg{width:34px;height:34px;fill:none;stroke:#fda4af;stroke-width:2.2;stroke-linecap:round}
+#tembak .titik{fill:#fb7185;stroke:none}
+#boost{width:68px;height:68px;border-color:rgba(250,204,21,.85)}
+#boost svg{width:26px;height:26px;fill:#facc15}
+
+.hidden{display:none!important}
+@media(max-width:640px){
+  .menuRail{width:68vw;padding:22px 16px}
+  .menuTitleBlock h1{font-size:34px}
+  #sideDrawer{position:fixed;right:0;top:0;bottom:0;z-index:12}
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+<div id="loading">
+  <div class="studio">ZAIDDEV <span>GAMES</span></div>
+  <div class="tengah">
+    <svg viewBox="0 0 24 24"><path d="M21.5 15.5v-2l-8.5-5V3.2a1.2 1.2 0 00-2.4 0v5.3l-8.5 5v2l8.5-2.6v5l-2.3 1.7v1.5l3.5-1 3.5 1v-1.5L13 17.9v-5z"/></svg>
+    <h1>GARUDA BLITZ</h1>
+    <div id="barWrap"><div id="bar"></div></div>
+    <div id="loadingPersen">0%</div>
+  </div>
+</div>
+
+<div id="layar">
+  <div id="motionBlurOverlay"></div>
+  <div id="damageFlash"></div>
+  <div id="crosshair"></div>
+  <div id="hud" class="hidden">
+    <div class="hudBox"><div class="hudLabel">Skor</div><div class="hudVal" id="hSkor">0</div></div>
+    <div class="hudBox"><div class="hudLabel">Wave</div><div class="hudVal" id="hWave">1</div></div>
+    <div class="hudBox hpWrap"><div class="hudLabel">Armor Jet</div><div class="hpBarBg"><div id="hpBar"></div></div></div>
+  </div>
+  <div id="mapWrap" class="hidden"><canvas id="map" width="220" height="284"></canvas></div>
+  <div id="pesan"></div>
+  <div id="lock"><span id="lockLabel">LOCK</span></div>
+  <div id="speedo" class="hidden"><b id="kecepatan">720</b><span>KM/JAM</span><div id="altTxt">ALT 30m</div></div>
+  <div id="sentuh" class="hidden">
+    <div class="tombol" id="boost" role="button" aria-label="Boost">
+      <svg viewBox="0 0 24 24"><path d="M12 1.6c.9 4.6-3.7 6.4-3.7 10.1a3.9 3.9 0 007.8 0c0-1.8-.9-3.3-2-4.7-.5 1.4-.7 2.9-1.6 3.8.5-3.1-.1-6.4-.5-9.2zM12 22.4a6.8 6.8 0 01-6.8-6.8c0-4.3 3.6-6.7 5.2-10.2.4 2.2 1.3 3.5 2.7 4.8 1.4-1.4 2.3-3.1 2.5-5.1 2 2.2 3.2 4.8 3.2 7.6A6.8 6.8 0 0112 22.4z"/></svg>
+      <small>BOOST</small>
+    </div>
+    <div class="tombol" id="tembak" role="button" aria-label="Tembak">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 1.8v5M12 17.2v5M1.8 12h5M17.2 12h5"/><circle class="titik" cx="12" cy="12" r="1.9"/></svg>
+      <small>TEMBAK</small>
+    </div>
+  </div>
+</div>
+
+<!-- Fullscreen Side-Rail Menu -->
+<div id="menu" class="hidden">
+  <div class="menuRail">
+    <div>
+      <div class="brandTag">ZAIDDEV <span>GAMES</span></div>
+      <div class="menuTitleBlock">
+        <h1>GARUDA<br><span class="gold">BLITZ</span></h1>
+        <p class="menuSub"><b>v7</b> • Clean Tactical HUD • Streamlined Fighter • Atmospheric Dust</p>
+      </div>
+      <div class="navList">
+        <button class="navBtn primary" id="btnTerbang" type="button"><span>Mulai Misi</span></button>
+        <button class="navBtn" id="btnHangar" type="button"><span>Hangar / Livery</span></button>
+        <button class="navBtn" id="btnSetting" type="button"><span>Pengaturan</span></button>
+        <button class="navBtn" id="btnFullscreen" type="button"><span>Layar Penuh</span></button>
+      </div>
+    </div>
+    <div class="menuBottomInfo">
+      <div class="pilotInline">
+        <span>CALLSIGN:</span>
+        <input id="inputNama" maxlength="14" value="Pilot" placeholder="Nama Pilot">
+      </div>
+      <div id="petunjuk"></div>
+    </div>
+  </div>
+
+  <!-- Integrated Side Drawer -->
+  <div id="sideDrawer" class="hiddenDrawer">
+    <div class="drawerHead">
+      <h2 id="drawerTitle">Hangar</h2>
+      <button class="closeDrawer" id="btnCloseDrawer" type="button">&times;</button>
+    </div>
+    <div id="hangarContent">
+      <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">Pilih cat & livery pesawat:</div>
+      <div class="warnaGrid" id="warnaGrid"></div>
+    </div>
+    <div id="settingContent" class="hidden">
+      <div class="drawerRow"><span>Musik Latar</span><input type="checkbox" id="musikOn" checked></div>
+      <div class="drawerRow"><span>Suara SFX</span><input type="checkbox" id="sfxOn" checked></div>
+      <div class="drawerRow"><span>Volume</span><input type="range" id="volume" min="0" max="100" value="60"></div>
+      <div class="drawerRow"><span>Sensitivitas</span><input type="range" id="sens" min="30" max="100" value="60"></div>
+      <div class="drawerRow"><span>Kualitas</span>
+        <select id="kualitas">
+          <option value="1">Ringan</option>
+          <option value="1.25" selected>Sedang</option>
+          <option value="1.5">Tinggi</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const loadingEl = document.getElementById('loading');
+  const barEl = document.getElementById('bar');
+  const loadingPersenEl = document.getElementById('loadingPersen');
+  const layarEl = document.getElementById('layar');
+  const hudEl = document.getElementById('hud');
+  const mapWrapEl = document.getElementById('mapWrap');
+  const speedoEl = document.getElementById('speedo');
+  const sentuhEl = document.getElementById('sentuh');
+  const motionBlurEl = document.getElementById('motionBlurOverlay');
+  const damageFlashEl = document.getElementById('damageFlash');
+  const hSkorEl = document.getElementById('hSkor');
+  const hWaveEl = document.getElementById('hWave');
+  const hpBarEl = document.getElementById('hpBar');
+  const pesanEl = document.getElementById('pesan');
+  const lockEl = document.getElementById('lock');
+  const lockLabelEl = document.getElementById('lockLabel');
+  const kecepatanEl = document.getElementById('kecepatan');
+  const altTxtEl = document.getElementById('altTxt');
+  const menuEl = document.getElementById('menu');
+  const sideDrawerEl = document.getElementById('sideDrawer');
+  const drawerTitleEl = document.getElementById('drawerTitle');
+  const hangarContentEl = document.getElementById('hangarContent');
+  const settingContentEl = document.getElementById('settingContent');
+  const inputNamaEl = document.getElementById('inputNama');
+  const petunjukEl = document.getElementById('petunjuk');
+  const warnaGridEl = document.getElementById('warnaGrid');
+  const musikOnEl = document.getElementById('musikOn');
+  const sfxOnEl = document.getElementById('sfxOn');
+  const volumeEl = document.getElementById('volume');
+  const sensEl = document.getElementById('sens');
+  const kualitasEl = document.getElementById('kualitas');
+  const mapCtx = document.getElementById('map').getContext('2d');
+
+  // ===== PBR Canvas Textures =====
+  function buatPBRTanah() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#808080';
+    g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 8000; i++) {
+      const x = Math.random() * 512, y = Math.random() * 512, r = 1 + Math.random() * 4;
+      const v = 130 + Math.floor(Math.random() * 115);
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.globalAlpha = 0.28;
+      g.fillRect(x, y, r, r);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(16, 7);
+    return tex;
+  }
+
+  function buatPBRJet(withScratches = true) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#e5e7eb';
+    g.fillRect(0, 0, 256, 256);
+
+    g.strokeStyle = 'rgba(15,23,42,0.22)';
+    g.lineWidth = 1.6;
+    for (let i = 0; i < 256; i += 64) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke();
+      g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke();
+    }
+    g.fillStyle = 'rgba(15,23,42,0.28)';
+    for (let y = 8; y < 256; y += 64) {
+      for (let x = 8; x < 256; x += 24) g.fillRect(x, y, 1.8, 1.8);
+    }
+    if (withScratches) {
+      g.strokeStyle = 'rgba(255,255,255,0.38)';
+      g.lineWidth = 1;
+      for (let s = 0; s < 32; s++) {
+        const sx = Math.random() * 256, sy = Math.random() * 256;
+        g.beginPath();
+        g.moveTo(sx, sy);
+        g.lineTo(sx + (Math.random() - 0.5) * 24, sy + (Math.random() - 0.5) * 12);
+        g.stroke();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  function teksturBulat() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.45, 'rgba(255,255,255,0.75)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  }
+
+  const texTanah = buatPBRTanah();
+  const texJet = buatPBRJet(true);
+  const texBulat = teksturBulat();
+
+  let scene, camera, renderer, jet, api1, api2, cahayaApi, langitMesh;
+  let navLightLeft = null, navLightRight = null, beaconLight = null;
+  let dustPoints = null, dustPositions = null, dustSeeds = null;
+  const DUST_COUNT = 420;
+
+  let waterUniforms = null;
+  const aksenJet = [];
+
+  let main = false;
+  let simTime = 0;
+  let skor = 0;
+  let wave = 1;
+  let hp = 100;
+  const maxHp = 100;
+  let kecepatan = 840;
+  let px = 0, py = 36, pz = 0;
+  let targetX = 0, targetY = 36;
+  let miring = 0, naik = 0;
+  let shakeAmt = 0;
+  let tembakCooldown = 0;
+  let invulnTimer = 0;
+  let targetMusuh = null;
+  let warnaPilih = 0;
+  let pesanTimeout = null;
+  let gameOverTimeout = null;
+  let lastFrameTime = performance.now();
+  let hudTimer = 0, mapTimer = 0, trailTimer = 0, spawnTimer = 0;
+
+  let insideCloud = false;
+  let cloudHideTimer = 0;
+
+  const tiles = [], musuh = [], rudal = [], peluruMusuh = [], gpuBursts = [], awan = [];
+  const tombol = { tembak: false, boost: false };
+  const keysHeld = new Set();
+
+  const warnaJet = [
+    { nama: 'Garuda Blue', aksen: 0x0ea5e9, css: 'linear-gradient(135deg,#e2e8f0 52%,#0ea5e9 54%)' },
+    { nama: 'Crimson', aksen: 0xe11d48, css: 'linear-gradient(135deg,#f1f5f9 52%,#e11d48 54%)' },
+    { nama: 'Stealth', aksen: 0x334155, css: 'linear-gradient(135deg,#64748b 52%,#0f172a 54%)' },
+    { nama: 'Gold Ace', aksen: 0xf59e0b, css: 'linear-gradient(135deg,#fef3c7 52%,#f59e0b 54%)' }
+  ];
+
+  // ===== Smooth Streamlined Fighter Geometries =====
+  const fuselagePoints = [
+    new THREE.Vector2(0.01, -5.8),
+    new THREE.Vector2(0.26, -4.6),
+    new THREE.Vector2(0.58, -2.6),
+    new THREE.Vector2(0.74, -0.5),
+    new THREE.Vector2(0.72, 1.6),
+    new THREE.Vector2(0.56, 3.6),
+    new THREE.Vector2(0.46, 4.4),
+    new THREE.Vector2(0.01, 4.45)
+  ];
+  const fuselageGeo = new THREE.LatheGeometry(fuselagePoints, 24);
+  fuselageGeo.rotateX(Math.PI / 2);
+
+  const canopyGeo = new THREE.SphereGeometry(0.48, 20, 14);
+  canopyGeo.scale(0.72, 0.56, 2.55);
+
+  function buatSayapHalus(side = 1) {
+    const rL = side * 0.45, tL = side * 5.45;
+    const yTop = 0.07, yBot = -0.07;
+
+    const verts = [
+      rL, yTop, -2.1,
+      tL, yTop,  0.85,
+      tL, yTop,  1.95,
+      rL, yTop,  2.2,
+      rL, yBot, -2.1,
+      tL, yBot,  0.85,
+      tL, yBot,  1.95,
+      rL, yBot,  2.2
+    ];
+
+    const indices = side > 0 ? [
+      0, 1, 2,  0, 2, 3,
+      4, 6, 5,  4, 7, 6,
+      0, 4, 5,  0, 5, 1,
+      1, 5, 6,  1, 6, 2,
+      2, 6, 7,  2, 7, 3,
+      3, 7, 4,  3, 4, 0
+    ] : [
+      0, 2, 1,  0, 3, 2,
+      4, 5, 6,  4, 6, 7,
+      0, 5, 4,  0, 1, 5,
+      1, 6, 5,  1, 2, 6,
+      2, 7, 6,  2, 3, 7,
+      3, 4, 7,  3, 0, 4
+    ];
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  function buatSiripEkorHalus(side = 1) {
+    const xBase = side * 0.62, xTop = side * 1.38;
+    const tHalf = 0.05;
+    const verts = [
+      xBase - tHalf, 0.15,  1.5,
+      xBase + tHalf, 0.15,  1.5,
+      xBase + tHalf, 0.15,  3.5,
+      xBase - tHalf, 0.15,  3.5,
+      xTop  - tHalf * 0.6, 2.25, 2.65,
+      xTop  + tHalf * 0.6, 2.25, 2.65,
+      xTop  + tHalf * 0.6, 2.25, 3.65,
+      xTop  - tHalf * 0.6, 2.25, 3.65
+    ];
+    const indices = [
+      4, 5, 6,  4, 6, 7,
+      0, 4, 5,  0, 5, 1,
+      1, 5, 6,  1, 6, 2,
+      2, 6, 7,  2, 7, 3,
+      3, 7, 4,  3, 4, 0
+    ];
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  const wingRightGeo = buatSayapHalus(1);
+  const wingLeftGeo = buatSayapHalus(-1);
+  const tailRightGeo = buatSiripEkorHalus(1);
+  const tailLeftGeo = buatSiripEkorHalus(-1);
+
+  const sharedGeo = {
+    air: new THREE.PlaneGeometry(1400, 260, 28, 10),
+    daun1: new THREE.ConeGeometry(2.2, 7.8, 7),
+    batang: new THREE.CylinderGeometry(0.3, 0.45, 2.8, 6),
+    batu: new THREE.DodecahedronGeometry(1.4, 1),
+    mesinJet: new THREE.CylinderGeometry(0.42, 0.48, 2.1, 18),
+    nozzleRing: new THREE.TorusGeometry(0.45, 0.045, 10, 20),
+    lubangJet: new THREE.CircleGeometry(0.39, 16),
+    apiLuar: new THREE.ConeGeometry(0.52, 4.3, 14, 1, true),
+    apiDalam: new THREE.ConeGeometry(0.28, 3.1, 12, 1, true),
+    navBulb: new THREE.SphereGeometry(0.14, 10, 10),
+    awanPuff: new THREE.SphereGeometry(1, 14, 12),
+    badanRudal: new THREE.CylinderGeometry(0.16, 0.16, 2.6, 10),
+    ujungRudal: new THREE.ConeGeometry(0.16, 0.7, 10),
+    peluruMusuh: new THREE.SphereGeometry(0.65, 10, 10),
+    shockwave: new THREE.RingGeometry(0.6, 1.6, 28),
+    langit: new THREE.SphereGeometry(1500, 28, 16)
+  };
+  sharedGeo.air.rotateX(-Math.PI / 2);
+  sharedGeo.mesinJet.rotateX(Math.PI / 2);
+  sharedGeo.apiLuar.rotateX(-Math.PI / 2);
+  sharedGeo.apiDalam.rotateX(-Math.PI / 2);
+  sharedGeo.badanRudal.rotateX(Math.PI / 2);
+  sharedGeo.ujungRudal.rotateX(-Math.PI / 2);
+
+  const matCache = new Map();
+  function bahan(color, roughness = 0.32, metalness = 0.72, usePBR = false) {
+    const key = `${color}_${roughness}_${metalness}_${usePBR}`;
+    if (!matCache.has(key)) {
+      matCache.set(key, new THREE.MeshStandardMaterial({
+        color, roughness, metalness,
+        map: usePBR ? texJet : null,
+        bumpMap: usePBR ? texJet : null,
+        bumpScale: usePBR ? 0.035 : 0
+      }));
+    }
+    return matCache.get(key);
+  }
+
+  const sharedMat = {
+    tanah: new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      map: texTanah,
+      bumpMap: texTanah,
+      bumpScale: 1.0,
+      roughness: 0.9,
+      metalness: 0.05
+    }),
+    daun: new THREE.MeshStandardMaterial({ color: 0x1e5e38, roughness: 0.88, metalness: 0.02 }),
+    kokpit: new THREE.MeshStandardMaterial({ color: 0x09223a, roughness: 0.05, metalness: 0.95 }),
+    nozzleMetal: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.25, metalness: 0.92 }),
+    lubangJet: new THREE.MeshBasicMaterial({ color: 0xff8a3d }),
+    apiLuar: new THREE.MeshBasicMaterial({ color: 0xff7a26, transparent: true, opacity: 0.74, blending: THREE.AdditiveBlending, depthWrite: false }),
+    apiDalam: new THREE.MeshBasicMaterial({ color: 0xcbe9ff, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false }),
+    navRed: new THREE.MeshBasicMaterial({ color: 0xff2a55 }),
+    navGreen: new THREE.MeshBasicMaterial({ color: 0x22ff88 }),
+    navStrobe: new THREE.MeshBasicMaterial({ color: 0xfef08a }),
+    peluruMusuh: new THREE.MeshBasicMaterial({ color: 0xff3b30 }),
+    jejakPutih: new THREE.PointsMaterial({ size: 2.2, map: texBulat, alphaTest: 0.01, color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false }),
+    awanVolumetric: new THREE.MeshStandardMaterial({
+      color: 0xf8fafc, roughness: 0.96, metalness: 0.0,
+      transparent: true, opacity: 0.72, depthWrite: false
+    })
+  };
+
+  function buatShaderAir() {
+    waterUniforms = {
+      uTime: { value: 0 },
+      uSunDir: { value: new THREE.Vector3(-0.52, 0.38, -0.76).normalize() }
+    };
+    return new THREE.ShaderMaterial({
+      uniforms: waterUniforms,
+      transparent: true,
+      vertexShader: `
+        uniform float uTime;
+        varying vec3 vWorldPos;
+        varying float vWave;
+        void main() {
+          vec3 p = position;
+          float w = sin(p.x * 0.045 + uTime * 1.9) * 0.48 + cos(p.z * 0.065 + uTime * 1.5) * 0.36;
+          p.y += w;
+          vWave = w;
+          vec4 wp = modelMatrix * vec4(p, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uSunDir;
+        varying vec3 vWorldPos;
+        varying float vWave;
+        void main() {
+          vec3 viewDir = normalize(cameraPosition - vWorldPos);
+          vec3 normal = normalize(vec3(sin(vWorldPos.x * 0.07 + vWorldPos.z * 0.03) * 0.16, 1.0, cos(vWorldPos.z * 0.07) * 0.16));
+          float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.0);
+          vec3 col = mix(vec3(0.03, 0.24, 0.42), vec3(0.09, 0.56, 0.72), clamp(vWave * 0.6 + 0.5, 0.0, 1.0));
+          col = mix(col, vec3(0.78, 0.89, 0.97), fresnel * 0.65);
+          float spec = pow(max(dot(normal, normalize(uSunDir + viewDir)), 0.0), 64.0);
+          col += vec3(1.0, 0.9, 0.7) * spec * 1.15;
+          gl_FragColor = vec4(col, 0.88);
+        }
+      `
+    });
+  }
+
+  function buatGPUParticleBurst(pos, skala = 1, mode = 'explosion') {
+    const count = Math.floor(240 * skala);
+    const positions = new Float32Array(count * 3);
+    const velocities = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const seeds = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const i3 = i * 3;
+      positions[i3] = pos.x; positions[i3 + 1] = pos.y; positions[i3 + 2] = pos.z;
+
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const spd = (mode === 'splash' ? 14 + Math.random() * 28 : 10 + Math.random() * 38) * skala;
+      velocities[i3] = Math.sin(phi) * Math.cos(theta) * spd;
+      velocities[i3 + 1] = Math.abs(Math.cos(phi)) * spd * (mode === 'splash' ? 1.25 : 0.85) + (mode === 'splash' ? 8 : 2);
+      velocities[i3 + 2] = Math.sin(phi) * Math.sin(theta) * spd;
+
+      if (mode === 'splash') {
+        const mixW = 0.78 + Math.random() * 0.22;
+        colors[i3] = mixW; colors[i3 + 1] = Math.min(1, mixW + 0.12); colors[i3 + 2] = 1.0;
+      } else if (i % 3 === 0) {
+        colors[i3] = 0.24; colors[i3 + 1] = 0.26; colors[i3 + 2] = 0.30;
+      } else if (Math.random() < 0.55) {
+        colors[i3] = 1.0; colors[i3 + 1] = 0.44; colors[i3 + 2] = 0.08;
+      } else {
+        colors[i3] = 1.0; colors[i3 + 1] = 0.86; colors[i3 + 2] = 0.35;
+      }
+      seeds[i] = Math.random();
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('aVel', new THREE.BufferAttribute(velocities, 3));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uAge: { value: 0.0 },
+        uGravity: { value: mode === 'splash' ? 28.0 : 12.5 },
+        uPointScale: { value: (mode === 'splash' ? 145.0 : 175.0) * skala }
+      },
+      transparent: true, depthWrite: false,
+      blending: mode === 'splash' ? THREE.NormalBlending : THREE.AdditiveBlending,
+      vertexShader: `
+        attribute vec3 aVel;
+        attribute vec3 aColor;
+        attribute float aSeed;
+        uniform float uAge;
+        uniform float uGravity;
+        uniform float uPointScale;
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          vec3 p = position + aVel * uAge;
+          p.y -= 0.5 * uGravity * uAge * uAge;
+          vColor = aColor;
+          vAlpha = clamp(1.0 - uAge * (0.85 + aSeed * 0.35), 0.0, 1.0);
+          vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+          gl_PointSize = clamp((uPointScale * (0.65 + aSeed * 0.7)) / max(1.0, -mvPos.z), 2.0, 46.0);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          vec2 uv = gl_PointCoord - vec2(0.5);
+          float d = length(uv) * 2.0;
+          float soft = smoothstep(1.0, 0.1, d);
+          gl_FragColor = vec4(vColor, soft * vAlpha);
+        }
+      `
+    });
+
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    scene.add(pts);
+    gpuBursts.push({ pts, geo, mat, age: 0, maxAge: 1.25 });
+
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: mode === 'splash' ? 0xe0f2fe : 0xffd166,
+      transparent: true, opacity: 0.85, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const ring = new THREE.Mesh(sharedGeo.shockwave, ringMat);
+    ring.position.copy(pos);
+    ring.lookAt(camera.position);
+    scene.add(ring);
+    gpuBursts.push({ mesh: ring, mat: ringMat, age: 0, maxAge: 0.45, isRing: true, skala });
+  }
+
+  function buatDebuUdara() {
+    dustPositions = new Float32Array(DUST_COUNT * 3);
+    dustSeeds = new Float32Array(DUST_COUNT);
+    for (let i = 0; i < DUST_COUNT; i++) {
+      const i3 = i * 3;
+      dustPositions[i3] = (Math.random() - 0.5) * 260;
+      dustPositions[i3 + 1] = 8 + Math.random() * 88;
+      dustPositions[i3 + 2] = (Math.random() - 0.85) * 240;
+      dustSeeds[i] = Math.random();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+    geo.setAttribute('aSeed', new THREE.BufferAttribute(dustSeeds, 1));
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0.0 },
+        uColor: { value: new THREE.Color(0xfff4d6) }
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        attribute float aSeed;
+        uniform float uTime;
+        varying float vAlpha;
+        void main() {
+          vec3 p = position;
+          p.x += sin(uTime * 0.7 + aSeed * 25.0) * 1.4;
+          p.y += cos(uTime * 0.5 + aSeed * 19.0) * 0.9;
+          vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+          float dist = max(1.0, -mvPos.z);
+          vAlpha = clamp((1.0 - dist / 220.0) * (0.22 + aSeed * 0.28), 0.0, 0.48);
+          gl_PointSize = clamp(24.0 / dist, 1.5, 6.5);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        varying float vAlpha;
+        void main() {
+          float d = length(gl_PointCoord - vec2(0.5)) * 2.0;
+          float soft = smoothstep(1.0, 0.08, d);
+          gl_FragColor = vec4(uColor, soft * vAlpha);
+        }
+      `
+    });
+    dustPoints = new THREE.Points(geo, mat);
+    dustPoints.frustumCulled = false;
+    scene.add(dustPoints);
+  }
+
+  let audioCtx = null, musikTimer = null, nadaIdx = 0;
+  function buatAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+  function bunyi(freq, dur, type = 'sine', vol = 0.12) {
+    if (!sfxOnEl.checked) return;
+    buatAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(Math.max(0.0001, (vol * Number(volumeEl.value)) / 100), now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(now); o.stop(now + dur + 0.02);
+  }
+  function musikMulai() {
+    if (musikTimer) clearInterval(musikTimer);
+    const notes = [262, 330, 392, 330, 294, 370, 440, 370];
+    musikTimer = setInterval(() => {
+      if (main && musikOnEl.checked) bunyi(notes[nadaIdx++ % notes.length], 0.42, 'triangle', 0.045);
+    }, 450);
+  }
+
+  function tampilPesan(teks, durMs = 1500) {
+    pesanEl.textContent = teks;
+    pesanEl.classList.add('show');
+    if (pesanTimeout) clearTimeout(pesanTimeout);
+    pesanTimeout = setTimeout(() => pesanEl.classList.remove('show'), durMs);
+  }
+
+  function updateHpHud() {
+    const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
+    hpBarEl.style.width = `${pct}%`;
+    hpBarEl.style.background = pct > 55 ? 'linear-gradient(90deg,#22c55e,#86efac)' : pct > 25 ? 'linear-gradient(90deg,#f59e0b,#fde047)' : 'linear-gradient(90deg,#ef4444,#fb7185)';
+  }
+
+  function setGameplayHud(visible) {
+    [hudEl, mapWrapEl, speedoEl, sentuhEl].forEach((el) => el.classList.toggle('hidden', !visible));
+  }
+
+  function beriDamage(amount, reasonText) {
+    if (invulnTimer > 0 || !main) return;
+    hp = Math.max(0, hp - amount);
+    invulnTimer = 28;
+    shakeAmt = Math.max(shakeAmt, 1.35);
+    damageFlashEl.style.opacity = '1';
+    setTimeout(() => (damageFlashEl.style.opacity = '0'), 140);
+    updateHpHud();
+    bunyi(110, 0.35, 'sawtooth', 0.18);
+    if (reasonText) tampilPesan(reasonText, 1300);
+    if (hp <= 0) {
+      buatGPUParticleBurst(new THREE.Vector3(px, py, pz), 1.45, 'explosion');
+      main = false;
+      tampilPesan(`Misi Berakhir • Skor ${skor}`, 2400);
+      gameOverTimeout = setTimeout(() => {
+        setGameplayHud(false);
+        menuEl.classList.remove('hidden');
+      }, 1500);
+    }
+  }
+
+  function noise(x, z) {
+    return (
+      Math.sin(x * 0.036 + z * 0.025) * 8.5 +
+      Math.cos(x * 0.082 - z * 0.055) * 4.2 +
+      Math.sin((x * 1.3 - z * 0.9) * 0.017) * 11.0
+    );
+  }
+  function pusatSungai(z) {
+    return Math.sin(z * 0.0052) * 48 + Math.sin(z * 0.0018) * 28;
+  }
+  function tinggi(x, z) {
+    if (x < -360) return -3.2;
+    const d = Math.abs(x - pusatSungai(z));
+    const pantai = Math.max(0, (-x - 250) / 110);
+    const gunung = Math.pow(Math.max(0, d - 30) / 60, 1.62) * 86;
+    let h = -2 + gunung + noise(x, z) * Math.min(1, Math.max(0, (d - 18) / 46));
+    h = h * (1 - Math.min(1, pantai)) - 2.4 * Math.min(1, pantai);
+    if (d < 26) h = Math.min(h, -1.8 + (d / 26) * 1.2);
+    return h;
+  }
+  function warnaTanah(x, z, h) {
+    const d = Math.abs(x - pusatSungai(z));
+    if (x < -340 || (d < 25 && h < 0.4)) return [0.06, 0.34, 0.5];
+    if (x < -270 || d < 30) return [0.82, 0.74, 0.54];
+    if (h > 50) return [0.95, 0.97, 0.99];
+    if (h > 29) return [0.46, 0.47, 0.49];
+    if (h > 13) return [0.22, 0.43, 0.25];
+    return [0.19, 0.49, 0.28];
+  }
+
+  function buatTile(zAwal, airMat) {
+    const grup = new THREE.Group();
+    const geo = new THREE.PlaneGeometry(1400, 260, 80, 24);
+    geo.rotateX(-Math.PI / 2);
+    const tanah = new THREE.Mesh(geo, sharedMat.tanah);
+    tanah.position.z = -130;
+    grup.add(tanah);
+
+    const air = new THREE.Mesh(sharedGeo.air, airMat);
+    air.position.set(0, -1.35, -130);
+    grup.add(air);
+
+    const jumlah = 76;
+    const daun = new THREE.InstancedMesh(sharedGeo.daun1, sharedMat.daun, jumlah);
+    const batang = new THREE.InstancedMesh(sharedGeo.batang, bahan(0x5b3f27, 1, 0), jumlah);
+    const batu = new THREE.InstancedMesh(sharedGeo.batu, bahan(0x64748b, 0.9, 0.08, true), 26);
+    grup.add(daun, batang, batu);
+
+    grup.userData = { geo, tanah, daun, batang, batu, zAwal };
+    updateTileData(grup, zAwal);
+    scene.add(grup);
+    return grup;
+  }
+
+  function updateTileData(grup, zAwal) {
+    grup.position.z = zAwal;
+    grup.userData.zAwal = zAwal;
+    const geo = grup.userData.geo;
+    const pos = geo.attributes.position;
+    const warna = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), zLocal = pos.getZ(i) - 130, zWorld = zAwal + zLocal;
+      const h = tinggi(x, zWorld);
+      pos.setY(i, h);
+      const c = warnaTanah(x, zWorld, h);
+      warna[i * 3] = c[0]; warna[i * 3 + 1] = c[1]; warna[i * 3 + 2] = c[2];
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(warna, 3));
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+
+    const { daun, batang, batu } = grup.userData;
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3();
+    let seed = Math.abs(zAwal * 0.37) + 17;
+    const acak = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+
+    let terisi = 0;
+    for (let i = 0; i < 440 && terisi < 76; i++) {
+      const x = (acak() - 0.5) * 1250, zLocal = -acak() * 260, zWorld = zAwal + zLocal;
+      const h = tinggi(x, zWorld);
+      if (x < -260 || Math.abs(x - pusatSungai(zWorld)) < 34 || h > 34 || h < 0.2) continue;
+      const sc = 0.85 + acak() * 0.95;
+      v.set(x, h + 3.8 * sc, zLocal); s.set(sc, sc, sc); m.compose(v, q, s); daun.setMatrixAt(terisi, m);
+      v.set(x, h + 1.2 * sc, zLocal); m.compose(v, q, s); batang.setMatrixAt(terisi, m);
+      terisi++;
+    }
+    daun.count = batang.count = terisi;
+    daun.instanceMatrix.needsUpdate = true; batang.instanceMatrix.needsUpdate = true;
+
+    let batuIsi = 0;
+    for (let i = 0; i < 130 && batuIsi < 26; i++) {
+      const x = (acak() - 0.5) * 1200, zLocal = -acak() * 260;
+      const h = tinggi(x, zAwal + zLocal);
+      if (x < -270 || h < -0.5) continue;
+      const sc = 0.65 + acak() * 1.55;
+      v.set(x, h + 0.35, zLocal); s.set(sc, sc * 0.72, sc); m.compose(v, q, s); batu.setMatrixAt(batuIsi++, m);
+    }
+    batu.count = batuIsi; batu.instanceMatrix.needsUpdate = true;
+  }
+
+  function buatJet(musuhJet) {
+    const g = new THREE.Group();
+    const utama = musuhJet ? 0x1e293b : 0xf1f5f9;
+    const aksen = musuhJet ? 0xe11d48 : warnaJet[warnaPilih].aksen;
+    const matUtama = bahan(utama, 0.26, 0.78, true);
+    const matAksen = bahan(aksen, 0.24, 0.72, true);
+
+    const badan = new THREE.Mesh(fuselageGeo, matUtama);
+    const kokpit = new THREE.Mesh(canopyGeo, sharedMat.kokpit);
+    kokpit.position.set(0, 0.52, -1.85);
+    g.add(badan, kokpit);
+
+    const sayapKanan = new THREE.Mesh(wingRightGeo, matUtama);
+    const sayapKiri = new THREE.Mesh(wingLeftGeo, matUtama);
+    g.add(sayapKanan, sayapKiri);
+
+    const spineStripe = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.22, 4.8, 12).rotateX(Math.PI / 2),
+      matAksen
+    );
+    spineStripe.position.set(0, 0.56, 1.3);
+    g.add(spineStripe);
+    if (!musuhJet) aksenJet.push(spineStripe);
+
+    const ekorKanan = new THREE.Mesh(tailRightGeo, matAksen);
+    const ekorKiri = new THREE.Mesh(tailLeftGeo, matAksen);
+    g.add(ekorKanan, ekorKiri);
+    if (!musuhJet) aksenJet.push(ekorKanan, ekorKiri);
+
+    [-1, 1].forEach((sisi) => {
+      const mesin = new THREE.Mesh(sharedGeo.mesinJet, sharedMat.nozzleMetal);
+      mesin.position.set(sisi * 0.44, -0.04, 3.55);
+      const ring = new THREE.Mesh(sharedGeo.nozzleRing, sharedMat.nozzleMetal);
+      ring.position.set(sisi * 0.44, -0.04, 4.55);
+      const lubang = new THREE.Mesh(sharedGeo.lubangJet, sharedMat.lubangJet);
+      lubang.position.set(sisi * 0.44, -0.04, 4.56);
+      g.add(mesin, ring, lubang);
+    });
+
+    const buatApi = (xPos) => {
+      const ga = new THREE.Group();
+      const l = new THREE.Mesh(sharedGeo.apiLuar, sharedMat.apiLuar); l.position.z = 2.05;
+      const d = new THREE.Mesh(sharedGeo.apiDalam, sharedMat.apiDalam); d.position.z = 1.45;
+      ga.add(l, d); ga.position.set(xPos, -0.04, 4.52); g.add(ga);
+      return ga;
+    };
+    const a1 = buatApi(-0.44), a2 = buatApi(0.44);
+
+    const tipLeft = new THREE.Mesh(sharedGeo.navBulb, sharedMat.navRed);
+    tipLeft.position.set(-5.45, 0.02, 1.35);
+    const tipRight = new THREE.Mesh(sharedGeo.navBulb, sharedMat.navGreen);
+    tipRight.position.set(5.45, 0.02, 1.35);
+    const strobeBulb = new THREE.Mesh(sharedGeo.navBulb, sharedMat.navStrobe);
+    strobeBulb.position.set(0, 0.66, 2.4);
+    g.add(tipLeft, tipRight, strobeBulb);
+
+    if (!musuhJet) {
+      api1 = a1; api2 = a2;
+      cahayaApi = new THREE.PointLight(0xff9a3d, 2.8, 28);
+      cahayaApi.position.set(0, 0, 6.2);
+      g.add(cahayaApi);
+
+      navLightLeft = new THREE.PointLight(0xff2a55, 1.3, 14);
+      navLightLeft.position.set(-5.5, 0.1, 1.35);
+      navLightRight = new THREE.PointLight(0x22ff88, 1.3, 14);
+      navLightRight.position.set(5.5, 0.1, 1.35);
+      beaconLight = new THREE.PointLight(0xfef08a, 1.8, 18);
+      beaconLight.position.set(0, 0.8, 2.4);
+      g.add(navLightLeft, navLightRight, beaconLight);
+    }
+    return g;
+  }
+
+  function buatAwanVolumetric(z) {
+    const g = new THREE.Group();
+    for (let i = 0; i < 7; i++) {
+      const r = 10 + Math.random() * 11;
+      const s = new THREE.Mesh(sharedGeo.awanPuff, sharedMat.awanVolumetric);
+      const ox = (Math.random() - 0.5) * 34;
+      const oy = (Math.random() - 0.5) * 8;
+      const oz = (Math.random() - 0.5) * 22;
+      s.scale.set(r * 1.35, r * 0.62, r * 1.15);
+      s.position.set(ox, oy, oz);
+      g.add(s);
+    }
+    g.position.set((Math.random() - 0.5) * 380, 44 + Math.random() * 24, z);
+    g.userData = { radiusX: 28, radiusY: 11, radiusZ: 22 };
+    scene.add(g);
+    awan.push(g);
+  }
+
+  function tambahJejak(x, y, z, vx, vy, vz, hidup) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([x, y, z], 3));
+    const pts = new THREE.Points(geo, sharedMat.jejakPutih);
+    scene.add(pts);
+    gpuBursts.push({ pts, geo, mat: sharedMat.jejakPutih, vel: [vx, vy, vz], age: 0, maxAge: hidup * 0.016, isTrail: true });
+  }
+
+  function spawnMusuh() {
+    const g = buatJet(true);
+    g.position.set(px + (Math.random() - 0.5) * 90, Math.max(22, py + (Math.random() - 0.5) * 18), pz - 260 - Math.random() * 80);
+    g.rotation.y = Math.PI;
+    scene.add(g);
+    musuh.push({ mesh: g, hidup: true, hp: 1 + Math.floor(wave / 3), fase: Math.random() * 10, shootTimer: 90 + Math.random() * 80 });
+  }
+
+  function init() {
+    scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xc4dce9, 0.00115);
+    camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.5, 1850);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, parseFloat(kualitasEl.value) || 1.25));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.domElement.id = 'gl';
+    layarEl.prepend(renderer.domElement);
+
+    langitMesh = new THREE.Mesh(
+      sharedGeo.langit,
+      new THREE.ShaderMaterial({
+        uniforms: {
+          uSunDir: { value: new THREE.Vector3(-0.52, 0.38, -0.76).normalize() }
+        },
+        side: THREE.BackSide, depthWrite: false, fog: false,
+        vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+        fragmentShader: `
+          uniform vec3 uSunDir;
+          varying vec3 vP;
+          void main() {
+            vec3 d = normalize(vP);
+            float elev = clamp(d.y, -0.25, 1.0);
+            float sunCos = max(dot(d, uSunDir), 0.0);
+
+            vec3 skyZenith = vec3(0.08, 0.27, 0.56);
+            vec3 skyHorizon = vec3(0.72, 0.86, 0.95);
+            vec3 mieWarm = vec3(1.0, 0.78, 0.52);
+
+            vec3 scatter = mix(skyHorizon, skyZenith, pow(max(elev, 0.0), 0.55));
+            scatter += mieWarm * pow(sunCos, 6.0) * 0.36;
+            scatter += vec3(1.0, 0.92, 0.76) * pow(sunCos, 160.0) * 1.5;
+
+            if (elev < 0.0) {
+              scatter = mix(skyHorizon, mieWarm * 0.72, clamp(-elev * 4.0, 0.0, 1.0));
+            }
+            gl_FragColor = vec4(scatter, 1.0);
+          }
+        `
+      })
+    );
+    scene.add(langitMesh);
+
+    const sun = new THREE.DirectionalLight(0xfff1d0, 1.75);
+    sun.position.set(-160, 220, -240);
+    scene.add(sun);
+    scene.add(new THREE.HemisphereLight(0xd2ebff, 0x2d4a36, 1.02));
+
+    const airMat = buatShaderAir();
+    for (let i = 0; i < 4; i++) tiles.push(buatTile(120 - i * 260, airMat));
+    jet = buatJet(false); scene.add(jet);
+    for (let i = 0; i < 12; i++) buatAwanVolumetric(-i * 120 - 50);
+    buatDebuUdara();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  }
+
+  function mulai() {
+    buatAudio(); musikMulai();
+    if (gameOverTimeout) clearTimeout(gameOverTimeout);
+    musuh.forEach((m) => scene.remove(m.mesh)); musuh.length = 0;
+    rudal.forEach((r) => scene.remove(r.mesh)); rudal.length = 0;
+    peluruMusuh.forEach((p) => scene.remove(p.mesh)); peluruMusuh.length = 0;
+
+    menuEl.classList.add('hidden');
+    sideDrawerEl.classList.add('hiddenDrawer');
+    setGameplayHud(true);
+    main = true; skor = 0; wave = 1; hp = maxHp; invulnTimer = 0; shakeAmt = 0; tembakCooldown = 0;
+    targetX = pusatSungai(pz); px = targetX; py = 36; targetY = 36;
+    hSkorEl.textContent = '0'; hWaveEl.textContent = '1'; updateHpHud();
+    spawnMusuh(); spawnMusuh();
+    const callsign = inputNamaEl.value.trim() || 'Pilot';
+    tampilPesan(`Misi aktif • ${callsign}`, 1600);
+  }
+
+  function tembak() {
+    if (!targetMusuh || !targetMusuh.hidup || tembakCooldown > 0) return;
+    tembakCooldown = 24; bunyi(780, 0.14, 'sawtooth', 0.08);
+    const g = new THREE.Group();
+    const badan = new THREE.Mesh(sharedGeo.badanRudal, bahan(0xf1f5f9, 0.25, 0.65));
+    const ujung = new THREE.Mesh(sharedGeo.ujungRudal, bahan(0xf43f5e, 0.35, 0.3));
+    ujung.position.z = -1.6; g.add(badan, ujung);
+    g.position.set(px + (skor % 2 ? 2.8 : -2.8), py - 0.8, pz - 1.5);
+    scene.add(g);
+    rudal.push({ mesh: g, target: targetMusuh, hidup: true, life: 160, jejak: 0 });
+  }
+
+  function gambarMap() {
+    const g = mapCtx, W = 220, H = 284;
+    g.clearRect(0, 0, W, H); g.fillStyle = '#082036'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(56,189,248,.16)'; g.lineWidth = 1;
+    for (let x = 0; x <= W; x += 44) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 0; y <= H; y += 44) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    const keMapX = (x) => 110 + (x - px) * 0.22;
+    g.strokeStyle = '#38bdf8'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const mx = Math.max(0, Math.min(W, keMapX(pusatSungai(pz + 160 - i * 24))));
+      if (i === 0) g.moveTo(mx, (i / 24) * H); else g.lineTo(mx, (i / 24) * H);
+    }
+    g.stroke();
+    musuh.forEach((m) => {
+      if (!m.hidup) return;
+      const my = 165 - (pz - m.mesh.position.z) * 0.45;
+      if (my < -6 || my > H + 6) return;
+      g.fillStyle = '#fb7185'; g.beginPath(); g.arc(Math.max(6, Math.min(W - 6, keMapX(m.mesh.position.x))), my, 5.5, 0, Math.PI * 2); g.fill();
+    });
+    g.fillStyle = '#facc15'; g.beginPath(); g.moveTo(110, 152); g.lineTo(119, 174); g.lineTo(110, 168); g.lineTo(101, 174); g.closePath(); g.fill();
+  }
+
+  function update(now) {
+    requestAnimationFrame(update);
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+    lastFrameTime = now;
+    const step60 = dt * 60;
+    simTime += step60;
+
+    if (waterUniforms) waterUniforms.uTime.value = simTime * 0.04;
+    if (dustPoints) {
+      dustPoints.material.uniforms.uTime.value = simTime * 0.03;
+      const posArr = dustPoints.geometry.attributes.position.array;
+      for (let i = 0; i < DUST_COUNT; i++) {
+        const i3 = i * 3;
+        if (posArr[i3 + 2] > pz + 24) {
+          posArr[i3] = px + (Math.random() - 0.5) * 260;
+          posArr[i3 + 1] = Math.max(8, py - 22 + Math.random() * 64);
+          posArr[i3 + 2] = pz - 180 - Math.random() * 90;
+        }
+      }
+      dustPoints.geometry.attributes.position.needsUpdate = true;
+    }
+
+    if (tembakCooldown > 0) tembakCooldown = Math.max(0, tembakCooldown - step60);
+    if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - step60);
+    if (shakeAmt > 0) shakeAmt = Math.max(0, shakeAmt - dt * 4.5);
+
+    if (main) {
+      const mx = 22 * step60, my = 12 * step60;
+      if (keysHeld.has('ArrowLeft') || keysHeld.has('a')) targetX = Math.max(-360, targetX - mx);
+      if (keysHeld.has('ArrowRight') || keysHeld.has('d')) targetX = Math.min(360, targetX + mx);
+      if (keysHeld.has('ArrowUp') || keysHeld.has('w')) targetY = Math.min(86, targetY + my);
+      if (keysHeld.has('ArrowDown') || keysHeld.has('s')) targetY = Math.max(10, targetY - my);
+    }
+
+    const boostAktif = tombol.boost || keysHeld.has('Shift');
+    const tembakAktif = tombol.tembak || keysHeld.has(' ');
+    kecepatan += ((boostAktif ? 955 : 835) - kecepatan) * (1 - Math.pow(1 - 0.04, step60));
+
+    const speedRatio = Math.max(0, Math.min(1, (kecepatan - 760) / 195));
+    motionBlurEl.style.opacity = String(0.12 + speedRatio * 0.78);
+    motionBlurEl.classList.toggle('highSpeed', kecepatan >= 880);
+
+    hudTimer += dt;
+    if (hudTimer >= 0.06) {
+      hudTimer = 0;
+      kecepatanEl.textContent = String(Math.round(kecepatan + Math.sin(simTime / 15) * 4));
+      altTxtEl.textContent = `ALT ${Math.max(0, Math.round(py - tinggi(px, pz)))}m`;
+    }
+
+    let touchingCloud = false;
+    for (let i = 0; i < awan.length; i++) {
+      const a = awan[i];
+      const dx = Math.abs(px - a.position.x), dy = Math.abs(py - a.position.y), dz = Math.abs(pz - a.position.z);
+      if (dx < a.userData.radiusX && dy < a.userData.radiusY && dz < a.userData.radiusZ) {
+        touchingCloud = true;
+        break;
+      }
+    }
+    if (touchingCloud && !insideCloud && main) {
+      insideCloud = true;
+      cloudHideTimer = 90;
+      tampilPesan('Radar Tersamar • Lapisan Awan', 1200);
+    } else if (!touchingCloud && insideCloud && main) {
+      insideCloud = false;
+      if (targetY < py - 4) tampilPesan('Posisi Menukik', 950);
+    }
+    if (cloudHideTimer > 0) cloudHideTimer = Math.max(0, cloudHideTimer - step60);
+
+    if (main) {
+      const prevX = px;
+      px += (targetX - px) * (1 - Math.pow(1 - 0.055, step60));
+      py += (targetY - py) * (1 - Math.pow(1 - 0.065, step60));
+      miring += ((prevX - px) * 0.55 - miring) * (1 - Math.pow(1 - 0.08, step60));
+      miring = Math.max(-0.62, Math.min(0.62, miring));
+      naik += ((targetY - py) * -0.018 - naik) * (1 - Math.pow(1 - 0.08, step60));
+      pz -= (kecepatan / 290) * step60;
+      if (tembakAktif) tembak();
+
+      const hTanah = tinggi(px, pz);
+      if (py < hTanah + 3.8) {
+        const overWater = px < -335 || Math.abs(px - pusatSungai(pz)) < 26;
+        if (overWater) {
+          buatGPUParticleBurst(new THREE.Vector3(px, -1.2, pz), 1.35, 'splash');
+          py = 14;
+          targetY = 24;
+          beriDamage(28, 'Kontak Permukaan Air');
+        } else {
+          py = hTanah + 16;
+          targetY = py + 8;
+          beriDamage(34, 'Kontak Medan');
+        }
+      }
+
+      spawnTimer += step60;
+      if (spawnTimer >= 120) { spawnTimer = 0; if (musuh.length < Math.min(5, 2 + Math.floor(wave / 2))) spawnMusuh(); }
+    } else {
+      pz -= 2.2 * step60;
+      const tx = pusatSungai(pz - 80), prevX = px;
+      px += (tx - px) * (1 - Math.pow(1 - 0.025, step60));
+      py = 36 + Math.sin(simTime / 52) * 4.2;
+      targetX = px; targetY = py;
+      miring += ((prevX - px) * 0.7 - miring) * (1 - Math.pow(1 - 0.05, step60));
+      naik = Math.cos(simTime / 52) * 0.04;
+    }
+
+    let minZ = Infinity;
+    for (let i = 0; i < tiles.length; i++) if (tiles[i].userData.zAwal < minZ) minZ = tiles[i].userData.zAwal;
+    for (let i = 0; i < tiles.length; i++) {
+      if (tiles[i].userData.zAwal > pz + 260) { minZ -= 260; updateTileData(tiles[i], minZ); }
+    }
+    for (let i = 0; i < awan.length; i++) {
+      if (awan[i].position.z > pz + 90) {
+        awan[i].position.z = pz - 1100 - Math.random() * 220;
+        awan[i].position.x = px + (Math.random() - 0.5) * 420;
+        awan[i].position.y = 38 + Math.random() * 28;
+      }
+    }
+    if (langitMesh) langitMesh.position.set(px, 0, pz);
+
+    jet.position.set(px, py + Math.sin(simTime / 14) * 0.14, pz);
+    jet.rotation.set(naik, -miring * 0.35, miring);
+    jet.visible = invulnTimer <= 0 || Math.floor(invulnTimer / 3) % 2 === 0;
+    const apiSkala = (boostAktif ? 1.95 : 1.25) + Math.sin(simTime / 2.0) * 0.16;
+    if (api1 && api2) { api1.scale.z = api2.scale.z = apiSkala; cahayaApi.intensity = boostAktif ? 3.8 : 2.3; }
+
+    const navPulse = 0.85 + 0.45 * Math.sin(simTime * 0.12);
+    const strobeFlash = (simTime % 60) < 6 ? 3.2 : 0.15;
+    if (navLightLeft) navLightLeft.intensity = navPulse;
+    if (navLightRight) navLightRight.intensity = navPulse;
+    if (beaconLight) beaconLight.intensity = strobeFlash;
+
+    trailTimer += step60;
+    if (trailTimer >= 4) { trailTimer = 0; tambahJejak(px - 5.2, py, pz + 1.4, 0, 0.12, 1.4, 34); tambahJejak(px + 5.2, py, pz + 1.4, 0, 0.12, 1.4, 34); }
+
+    const sx = (Math.random() - 0.5) * shakeAmt * 2.2, sy = (Math.random() - 0.5) * shakeAmt * 2.2;
+    if (main) {
+      camera.position.x += (px * 0.86 - camera.position.x) * (1 - Math.pow(1 - 0.08, step60)) + sx;
+      camera.position.y += (py + 6.8 - camera.position.y) * (1 - Math.pow(1 - 0.08, step60)) + sy;
+      camera.position.z = pz + 19;
+      camera.lookAt(px * 0.94, py + 1.0, pz - 62);
+    } else {
+      const ang = Math.sin(simTime / 230) * 0.55;
+      camera.position.x += (px - 6 + Math.sin(ang) * 14 - camera.position.x) * 0.04;
+      camera.position.y += (py + 3.2 - camera.position.y) * 0.04;
+      camera.position.z = pz + 15.5;
+      camera.lookAt(px - 2.5, py + 0.5, pz - 4);
+    }
+
+    targetMusuh = null; let bestDist = 1e9;
+    for (let i = musuh.length - 1; i >= 0; i--) {
+      const m = musuh[i];
+      if (!m.hidup) { musuh.splice(i, 1); continue; }
+      if (main) {
+        const em = m.mesh.position;
+        const dx = (px + Math.sin(simTime * 0.025 + m.fase) * 32) - em.x;
+        em.x += dx * 0.018 * step60;
+        em.y += (Math.max(tinggi(em.x, em.z) + 12, py + Math.cos(simTime * 0.02 + m.fase) * 10) - em.y) * 0.025 * step60;
+        em.z += 0.35 * step60;
+        m.mesh.rotation.z = Math.max(-0.55, Math.min(0.55, -dx * 0.02));
+
+        const playerStealthed = insideCloud || cloudHideTimer > 0;
+        m.shootTimer -= step60;
+        const distZ = pz - em.z;
+        if (!playerStealthed && m.shootTimer <= 0 && distZ > 45 && distZ < 240 && Math.abs(em.x - px) < 55) {
+          m.shootTimer = Math.max(70, 145 - wave * 6);
+          const pm = new THREE.Mesh(sharedGeo.peluruMusuh, sharedMat.peluruMusuh); pm.position.copy(em);
+          scene.add(pm); peluruMusuh.push({ mesh: pm, vel: new THREE.Vector3(px - em.x, py - em.y, pz - em.z).normalize().multiplyScalar(2.6), life: 140 });
+        }
+        if (Math.hypot(em.x - px, em.y - py, em.z - pz) < 8.5) {
+          m.hidup = false;
+          const overRiver = em.x < -335 || Math.abs(em.x - pusatSungai(em.z)) < 26;
+          buatGPUParticleBurst(em.clone(), 1.35, overRiver ? 'splash' : 'explosion');
+          scene.remove(m.mesh); musuh.splice(i, 1); beriDamage(35, 'Kontak Udara'); continue;
+        }
+        if (distZ > 16 && distZ < 360 && Math.abs(em.x - px) < 70 && distZ < bestDist) { bestDist = distZ; targetMusuh = m; }
+        if (em.z > pz + 24) { scene.remove(m.mesh); musuh.splice(i, 1); }
+      }
+    }
+
+    if (targetMusuh && main) {
+      const v = targetMusuh.mesh.position.clone().project(camera);
+      lockEl.style.display = 'block';
+      lockEl.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
+      lockEl.style.top = `${(-v.y * 0.5 + 0.5) * window.innerHeight}px`;
+      lockLabelEl.textContent = `${Math.round(pz - targetMusuh.mesh.position.z)}m`;
+    } else lockEl.style.display = 'none';
+
+    for (let i = rudal.length - 1; i >= 0; i--) {
+      const r = rudal[i]; r.life -= step60;
+      if (!r.hidup || r.life <= 0 || !r.target || !r.target.hidup) { scene.remove(r.mesh); rudal.splice(i, 1); continue; }
+      const arah = r.target.mesh.position.clone().sub(r.mesh.position); const jarak = arah.length();
+      if (jarak > 0.01) arah.normalize();
+      r.mesh.position.addScaledVector(arah, 4.5 * step60); r.mesh.lookAt(r.target.mesh.position);
+      if (jarak < 6.5) {
+        const pos = r.target.mesh.position.clone(); scene.remove(r.mesh); rudal.splice(i, 1);
+        if (--r.target.hp <= 0) {
+          r.target.hidup = false; scene.remove(r.target.mesh);
+          const nearWater = pos.y < 8 || Math.abs(pos.x - pusatSungai(pos.z)) < 32;
+          buatGPUParticleBurst(pos, 1.3, nearWater ? 'splash' : 'explosion');
+          if (nearWater) buatGPUParticleBurst(new THREE.Vector3(pos.x, -1.2, pos.z), 1.25, 'splash');
+          shakeAmt = Math.max(shakeAmt, 0.7); bunyi(95, 0.45, 'sawtooth', 0.16);
+          skor++; wave = 1 + Math.floor(skor / 4); hSkorEl.textContent = String(skor); hWaveEl.textContent = String(wave);
+          tampilPesan('Target Netralisasi', 1000);
+        } else {
+          buatGPUParticleBurst(pos, 0.65, 'explosion');
+          bunyi(220, 0.18, 'triangle', 0.12);
+        }
+      }
+    }
+
+    for (let i = peluruMusuh.length - 1; i >= 0; i--) {
+      const p = peluruMusuh[i]; p.life -= step60; p.mesh.position.addScaledVector(p.vel, step60);
+      if (Math.hypot(p.mesh.position.x - px, p.mesh.position.y - py, p.mesh.position.z - pz) < 4.8 && main) {
+        scene.remove(p.mesh); peluruMusuh.splice(i, 1); beriDamage(20, 'Armor Terkena Tembakan'); continue;
+      }
+      if (p.life <= 0 || p.mesh.position.z > pz + 25) { scene.remove(p.mesh); peluruMusuh.splice(i, 1); }
+    }
+
+    for (let i = gpuBursts.length - 1; i >= 0; i--) {
+      const b = gpuBursts[i];
+      b.age += dt;
+      if (b.isRing) {
+        const prog = Math.min(1, b.age / b.maxAge);
+        const s = (1 + prog * 12) * b.skala;
+        b.mesh.scale.set(s, s, s);
+        b.mat.opacity = Math.max(0, (1 - prog) * 0.85);
+        if (b.age >= b.maxAge) { scene.remove(b.mesh); b.mat.dispose(); gpuBursts.splice(i, 1); }
+        continue;
+      }
+      if (b.isTrail) {
+        const posAttr = b.geo.attributes.position;
+        posAttr.setXYZ(0, posAttr.getX(0) + b.vel[0] * step60, posAttr.getY(0) + b.vel[1] * step60, posAttr.getZ(0) + b.vel[2] * step60);
+        posAttr.needsUpdate = true;
+        if (b.age >= b.maxAge) { scene.remove(b.pts); b.geo.dispose(); gpuBursts.splice(i, 1); }
+        continue;
+      }
+      b.mat.uniforms.uAge.value = b.age;
+      if (b.age >= b.maxAge) {
+        scene.remove(b.pts); b.geo.dispose(); b.mat.dispose(); gpuBursts.splice(i, 1);
+      }
+    }
+
+    mapTimer += dt;
+    if (mapTimer >= 0.06 && main) { mapTimer = 0; gambarMap(); }
+    renderer.render(scene, camera);
+  }
+
+  function gambarWarna() {
+    warnaGridEl.innerHTML = warnaJet.map((w, i) => `<div class="warnaItem ${i === warnaPilih ? 'pilih' : ''}" data-idx="${i}"><div class="warnaDot" style="background:${w.css}"></div>${w.nama}</div>`).join('');
+    warnaGridEl.querySelectorAll('.warnaItem').forEach((el) => {
+      el.addEventListener('click', () => {
+        warnaPilih = Number(el.dataset.idx);
+        gambarWarna();
+        aksenJet.forEach((m) => m.material.color.setHex(warnaJet[warnaPilih].aksen));
+      });
+    });
+  }
+
+  function openDrawer(mode) {
+    sideDrawerEl.classList.remove('hiddenDrawer');
+    drawerTitleEl.textContent = mode === 'hangar' ? 'Hangar / Livery' : 'Pengaturan';
+    hangarContentEl.classList.toggle('hidden', mode !== 'hangar');
+    settingContentEl.classList.toggle('hidden', mode !== 'setting');
+  }
+
+  function bindEvents() {
+    document.getElementById('btnTerbang').addEventListener('click', mulai);
+    document.getElementById('btnHangar').addEventListener('click', () => openDrawer('hangar'));
+    document.getElementById('btnSetting').addEventListener('click', () => openDrawer('setting'));
+    document.getElementById('btnCloseDrawer').addEventListener('click', () => sideDrawerEl.classList.add('hiddenDrawer'));
+    document.getElementById('btnFullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    });
+    kualitasEl.addEventListener('change', () => {
+      if (renderer) renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, parseFloat(kualitasEl.value) || 1));
+    });
+
+    let dragAwal = null;
+    window.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      if (main && t && t.clientX < window.innerWidth * 0.66) dragAwal = { x: t.clientX, y: t.clientY, px: targetX, py: targetY };
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (!dragAwal || !e.touches[0]) return;
+      const t = e.touches[0], s = Number(sensEl.value) / 90;
+      targetX = Math.max(-360, Math.min(360, dragAwal.px + (t.clientX - dragAwal.x) * s));
+      targetY = Math.max(10, Math.min(86, dragAwal.py - (t.clientY - dragAwal.y) * s * 0.6));
+    }, { passive: true });
+    window.addEventListener('touchend', () => (dragAwal = null));
+
+    let mAwal = null;
+    window.addEventListener('mousedown', (e) => {
+      if (main && e.button === 0 && e.clientX < window.innerWidth * 0.66) mAwal = { x: e.clientX, y: e.clientY, px: targetX, py: targetY };
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!mAwal) return;
+      const s = Number(sensEl.value) / 90;
+      targetX = Math.max(-360, Math.min(360, mAwal.px + (e.clientX - mAwal.x) * s));
+      targetY = Math.max(10, Math.min(86, mAwal.py - (e.clientY - mAwal.y) * s * 0.6));
+    });
+    window.addEventListener('mouseup', () => (mAwal = null));
+
+    ['tembak', 'boost'].forEach((id) => {
+      const el = document.getElementById(id);
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); tombol[id] = true; el.classList.add('aktif'); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((evt) => el.addEventListener(evt, () => { tombol[id] = false; el.classList.remove('aktif'); }));
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement === inputNamaEl) return;
+      keysHeld.add(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+    });
+    window.addEventListener('keyup', (e) => keysHeld.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
+  }
+
+  petunjukEl.textContent = ('ontouchstart' in window || navigator.maxTouchPoints > 0)
+    ? 'Geser layar untuk manuver • Tombol Tembak & Boost'
+    : 'WASD / Panah / Drag Mouse • Spasi Tembak • Shift Boost';
+
+  gambarWarna(); bindEvents(); init();
+  lastFrameTime = performance.now();
+  requestAnimationFrame(update);
+
+  let persen = 0;
+  const tLoad = setInterval(() => {
+    persen = Math.min(92, persen + 18);
+    barEl.style.width = `${persen}%`; loadingPersenEl.textContent = `${persen}%`;
+  }, 110);
+  setTimeout(() => {
+    clearInterval(tLoad);
+    barEl.style.width = '100%'; loadingPersenEl.textContent = '100%';
+    setTimeout(() => {
+      loadingEl.style.opacity = '0';
+      menuEl.classList.remove('hidden');
+      setTimeout(() => loadingEl.remove(), 550);
+    }, 240);
+  }, 850);
+})();
+</script>
+</body>
+</html>
